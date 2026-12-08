@@ -1,7 +1,14 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script src="app.js"></script>
+    <script>
+      function getRandomArrayEntry(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+      fetch('https://api.cdnjs.com/libraries').then(response => response.json()).then(data => {
+        window.location.replace(getRandomArrayEntry(data.results).latest);
+      });
+    </script>
   </head>
   <body>
     <iframe src="https://mayabloxdiez-dev.github.io"></iframe>
