@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SaveWeb2ZIP - Web Downloader</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- JSZip for creating ZIP archives in the browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    .glass {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/50 sticky top-0 z-50 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="bg-indigo-600 text-white p-2 rounded-lg shadow-lg shadow-indigo-500/30">
+          <i class="fa-solid fa-file-zipper text-xl"></i>
+        </div>
+        <span class="font-bold text-xl tracking-tight bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+          SaveWeb2ZIP
+        </span>
+      </div>
+      <div class="flex items-center space-x-4 text-sm text-slate-400">
+        <a href="#features" class="hover:text-white transition">Features</a>
+        <a href="#how-it-works" class="hover:text-white transition">How it works</a>
+        <span class="bg-indigo-500/10 text-indigo-400 text-xs px-2.5 py-1 rounded-full border border-indigo-500/20">v1.0.0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl mx-auto px-4 py-12 w-full flex flex-col justify-center">
+    
+    <!-- Hero Section -->
+    <div class="text-center mb-10">
+      <h1 class="text-4xl sm:text-5xl font-extrabold mb-4 tracking-tight">
+        Download any Webpage as a <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">ZIP Archive</span>
+      </h1>
+      <p class="text-slate-400 text-lg max-w-2xl mx-auto">
+        Save HTML, stylesheets, scripts, and embedded assets directly to your computer in one click.
+      </p>
+    </div>
+
+    <!-- Converter Card -->
+    <div class="glass rounded-2xl p-6 sm:p-8 shadow-2xl mb-8">
+      <form id="downloadForm" onsubmit="handleDownload(event)" class="space-y-4">
+        
+        <!-- URL Input Group -->
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
+            <i class="fa-solid fa-globe text-lg"></i>
+          </div>
+          <input 
+            type="url" 
+            id="urlInput" 
+            placeholder="https://example.com" 
+            required
+            class="w-full pl-11 pr-32 py-4 bg-slate-900/80 border border-slate-700/80 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white placeholder-slate-500 outline-none transition text-base"
+          />
+          <button 
+            type="submit" 
+            id="submitBtn"
+            class="absolute right-2 top-2 bottom-2 px-6 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg shadow-lg shadow-indigo-600/30 transition flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <i class="fa-solid fa-download"></i>
+            <span>Download</span>
+          </button>
+        </div>
+
+        <!-- Options / Settings -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-2 text-xs text-slate-400 px-1">
+          <label class="flex items-center space-x-2 cursor-pointer select-none">
+            <input type="checkbox" id="useProxy" checked class="rounded border-slate-700 text-indigo-600 focus:ring-indigo-500 bg-slate-900">
+            <span>Use CORS Proxy (Recommended for external sites)</span>
+          </label>
+          <label class="flex items-center space-x-2 cursor-pointer select-none">
+            <input type="checkbox" id="fetchImages" checked class="rounded border-slate-700 text-indigo-600 focus:ring-indigo-500 bg-slate-900">
+            <span>Include Inline Images</span>
+          </label>
+        </div>
+      </form>
+
+      <!-- Progress & Status Section (Hidden by default) -->
+      <div id="statusSection" class="mt-6 pt-6 border-t border-slate-800 hidden space-y-4">
+        <div class="flex items-center justify-between text-sm">
+          <span id="statusText" class="font-medium text-slate-300">Initializing...</span>
+          <span id="progressPercent" class="text-indigo-400 font-semibold">0%</span>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800">
+          <div id="progressBar" class="bg-gradient-to-r from-indigo-500 to-purple-500 h-2.5 rounded-full w-0 transition-all duration-300"></div>
+        </div>
+
+        <!-- Activity Log Console -->
+        <div id="logConsole" class="bg-slate-900/90 rounded-lg p-3 font-mono text-xs text-slate-400 h-32 overflow-y-auto border border-slate-800 space-y-1">
+          <div class="text-slate-500">[System Ready]</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Features Overview -->
+    <div id="features" class="grid sm:grid-cols-3 gap-4 text-center mt-4">
+      <div class="p-4 rounded-xl bg-slate-900/40 border border-slate-800/60">
+        <i class="fa-solid fa-bolt text-indigo-400 text-2xl mb-2"></i>
+        <h3 class="font-semibold text-slate-200 text-sm">Fast Client Processing</h3>
+        <p class="text-xs text-slate-400 mt-1">Extracts DOM and generates ZIP directly in your browser.</p>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-900/40 border border-slate-800/60">
+        <i class="fa-solid fa-code text-purple-400 text-2xl mb-2"></i>
+        <h3 class="font-semibold text-slate-200 text-sm">Assets Bundling</h3>
+        <p class="text-xs text-slate-400 mt-1">Bundles external stylesheets, scripts, and media resources.</p>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-900/40 border border-slate-800/60">
+        <i class="fa-solid fa-shield-halved text-pink-400 text-2xl mb-2"></i>
+        <h3 class="font-semibold text-slate-200 text-sm">Private & Secure</h3>
+        <p class="text-xs text-slate-400 mt-1">No data stored on external servers—processed dynamically.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-900 py-6 text-center text-xs text-slate-500">
+    <p>&copy; 2026 SaveWeb2ZIP Clone. Built for educational purposes.</p>
+  </footer>
+
+  <!-- Script Logic -->
+  <script>
+    // CORS proxy helper to bypass cross-origin security restrictions in browser
+    const CORS_PROXY = "https://corsproxy.io/?key=830d08dd&url=";
+
+    function log(message, type = 'info') {
+      const consoleEl = document.getElementById('logConsole');
+      const entry = document.createElement('div');
+      const time = new Date().toLocaleTimeString();
+
+      if (type === 'error') entry.className = 'text-red-400';
+      else if (type === 'success') entry.className = 'text-emerald-400';
+      else if (type === 'warn') entry.className = 'text-amber-400';
+
+      entry.textContent = `[${time}] ${message}`;
+      consoleEl.appendChild(entry);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    function updateProgress(percent, text) {
+      document.getElementById('progressBar').style.width = `${percent}%`;
+      document.getElementById('progressPercent').textContent = `${Math.round(percent)}%`;
+      if (text) document.getElementById('statusText').textContent = text;
+    }
+
+    async function handleDownload(event) {
+      event.preventDefault();
+
+      const urlInput = document.getElementById('urlInput').value.trim();
+      const useProxy = document.getElementById('useProxy').checked;
+      const fetchImages = document.getElementById('fetchImages').checked;
+      const submitBtn = document.getElementById('submitBtn');
+      const statusSection = document.getElementById('statusSection');
+      const logConsole = document.getElementById('logConsole');
+
+      if (!urlInput) return;
+
+      // Reset UI state
+      logConsole.innerHTML = '';
+      statusSection.classList.remove('hidden');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Processing...</span>`;
+      
+      updateProgress(5, "Connecting to target URL...");
+      log(`Starting download for: ${urlInput}`);
+
+      try {
+        const targetUrl = new URL(urlInput);
+        const fetchUrl = useProxy ? `${CORS_PROXY}${encodeURIComponent(targetUrl.href)}` : targetUrl.href;
+
+        // Step 1: Fetch HTML
+        log(`Fetching main document HTML...`);
+        const response = await fetch(fetchUrl);
+        if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+        
+        const htmlText = await response.text();
+        updateProgress(30, "Parsing HTML structure...");
+        log("HTML document retrieved successfully.", "success");
+
+        // Parse HTML DOM
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlText, "text/html");
+
+        // Create Zip
+        const zip = new JSZip();
+        const assetsFolder = zip.folder("assets");
+
+        // Step 2: Extract & Download External Stylesheets
+        const styles = Array.from(doc.querySelectorAll('link[rel="stylesheet"]'));
+        log(`Found ${styles.length} stylesheet references.`);
+
+        let processedStyles = 0;
+        for (let i = 0; i < styles.length; i++) {
+          const href = styles[i].getAttribute('href');
+          if (!href) continue;
+
+          try {
+            const absUrl = new URL(href, targetUrl.href).href;
+            const assetName = `style_${i}.css`;
+            log(`Fetching CSS: ${href}`);
+            
+            const cssReq = await fetch(useProxy ? `${CORS_PROXY}${encodeURIComponent(absUrl)}` : absUrl);
+            if (cssReq.ok) {
+              const cssText = await cssReq.text();
+              assetsFolder.file(assetName, cssText);
+              // Update reference inside HTML
+              styles[i].setAttribute('href', `assets/${assetName}`);
+            }
+          } catch (e) {
+            log(`Failed to load CSS resource (${href}): ${e.message}`, "warn");
+          }
+          processedStyles++;
+          updateProgress(30 + (processedStyles / (styles.length || 1)) * 20, "Downloading Stylesheets...");
+        }
+
+        // Step 3: Extract & Download Images (Optional)
+        if (fetchImages) {
+          const images = Array.from(doc.querySelectorAll('img[src]'));
+          log(`Found ${images.length} image resources.`);
+          
+          let processedImgs = 0;
+          for (let i = 0; i < images.length; i++) {
+            const src = images[i].getAttribute('src');
+            if (!src || src.startsWith('data:')) continue;
+
+            try {
+              const absUrl = new URL(src, targetUrl.href).href;
+              const ext = absUrl.split('.').pop().split(/\#|\?/)[0] || 'png';
+              const imgName = `image_${i}.${ext}`;
+              
+              log(`Fetching Image: ${src}`);
+              const imgReq = await fetch(useProxy ? `${CORS_PROXY}${encodeURIComponent(absUrl)}` : absUrl);
+              
+              if (imgReq.ok) {
+                const imgBlob = await imgReq.blob();
+                assetsFolder.file(imgName, imgBlob);
+                images[i].setAttribute('src', `assets/${imgName}`);
+              }
+            } catch (e) {
+              log(`Failed to fetch image (${src}): ${e.message}`, "warn");
+            }
+            processedImgs++;
+            updateProgress(50 + (processedImgs / (images.length || 1)) * 30, "Downloading Images...");
+          }
+        }
+
+        // Save serialized HTML
+        updateProgress(85, "Saving updated HTML structure...");
+        zip.file("index.html", doc.documentElement.outerHTML);
+
+        // Step 4: Generate Zip Archive
+        updateProgress(90, "Compressing archive...");
+        log("Bundling assets into ZIP archive...");
+        
+        const zipContent = await zip.generateAsync({ type: "blob" });
+
+        // Trigger Download
+        const downloadUrl = URL.createObjectURL(zipContent);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = `${targetUrl.hostname}_saveweb.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(downloadUrl);
+
+        updateProgress(100, "Download Complete!");
+        log("Process completed! File downloaded successfully.", "success");
+
+      } catch (err) {
+        log(`Error: ${err.message}`, "error");
+        updateProgress(0, "Process failed.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<i class="fa-solid fa-download"></i> <span>Download</span>`;
+      }
+    }
+  </script>
+</body>
+</html>
